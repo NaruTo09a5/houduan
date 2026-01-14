@@ -47,4 +47,18 @@ public interface ResidentService extends IService<Resident> {
      * @return 老人信息
      */
     Resident getByUserId(Long userId);
+    
+    /**
+     * 保存老人信息
+     * @param resident 老人信息
+     * @return 是否保存成功
+     */
+    boolean saveResident(Resident resident);
+    
+    /**
+     * 更新老人信息
+     * @param resident 老人信息
+     * @return 是否更新成功
+     */
+    boolean updateResident(Resident resident);
 }

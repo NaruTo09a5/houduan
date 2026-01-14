@@ -50,9 +50,9 @@ public class HealthMonitoringController {
             // 查询血氧记录，按时间正序排列
             String sql = "SELECT * FROM health_blood_oxygen WHERE resident_id = ? ORDER BY measure_time ASC";
             List<Map<String, Object>> list = jdbcTemplate.queryForList(sql, residentId);
-            
+
             List<Map<String, Object>> formattedList = new ArrayList<>();
-            
+
             if (list.isEmpty()) {
                 // 如果数据库为空，生成模拟数据 (95%-99%)
                 Calendar calendar = Calendar.getInstance();
@@ -60,12 +60,12 @@ public class HealthMonitoringController {
                     Map<String, Object> mockData = new HashMap<>();
                     calendar.add(Calendar.HOUR, -1);
                     mockData.put("measureTime", calendar.getTime());
-                    
+
                     // 随机生成 95.0 - 99.0 之间的数值
                     double spo2 = 95.0 + Math.random() * 4.0;
                     mockData.put("oxygenSaturation", Math.round(spo2 * 10) / 10.0);
                     mockData.put("notes", "模拟数据");
-                    
+
                     formattedList.add(mockData);
                 }
                 // 按时间正序排序
@@ -74,15 +74,15 @@ public class HealthMonitoringController {
                 // 格式化数据库数据
                 for (Map<String, Object> record : list) {
                     Map<String, Object> formattedRecord = new HashMap<>();
-                    
+
                     // 转换 oxygen_saturation -> oxygenSaturation
                     Object val = record.get("oxygen_saturation");
                     formattedRecord.put("oxygenSaturation", val != null ? Double.parseDouble(val.toString()) : 0.0);
-                    
+
                     // 转换 measure_time -> measureTime
                     formattedRecord.put("measureTime", record.get("measure_time"));
                     formattedRecord.put("notes", record.get("notes"));
-                    
+
                     formattedList.add(formattedRecord);
                 }
             }
@@ -1189,6 +1189,44 @@ public class HealthMonitoringController {
             e.printStackTrace();
         }
         return result;
+    }
+    
+    // --- 核心功能：获取指定老人最新的4项体征数据 ---
+    @GetMapping("/realtime-vitals/{residentId}")
+    public Map<String, Object> getRealTimeVitals(@PathVariable Integer residentId) {
+        Map<String, Object> data = new HashMap<>();
+        try {
+            // 1. 血压 (Blood Pressure) - 取最新一条
+            String sqlBp = "SELECT systolic, diastolic FROM health_blood_pressure WHERE resident_id = ? ORDER BY measure_time DESC LIMIT 1";
+            List<Map<String, Object>> bpList = jdbcTemplate.queryForList(sqlBp, residentId);
+            if (!bpList.isEmpty()) {
+                data.put("bp_systolic", bpList.get(0).get("systolic"));   // 收缩压
+                data.put("bp_diastolic", bpList.get(0).get("diastolic")); // 舒张压
+            } else {
+                data.put("bp_systolic", "--");
+                data.put("bp_diastolic", "--");
+            }
+
+            // 2. 血氧 (Blood Oxygen)
+            String sqlOx = "SELECT oxygen_saturation FROM health_blood_oxygen WHERE resident_id = ? ORDER BY measure_time DESC LIMIT 1";
+            List<Map<String, Object>> oxList = jdbcTemplate.queryForList(sqlOx, residentId);
+            data.put("oxygen", oxList.isEmpty() ? "--" : oxList.get(0).get("oxygen_saturation"));
+
+            // 3. 血糖 (Blood Sugar)
+            String sqlSugar = "SELECT level FROM health_blood_sugar WHERE resident_id = ? ORDER BY measure_time DESC LIMIT 1";
+            List<Map<String, Object>> sugarList = jdbcTemplate.queryForList(sqlSugar, residentId);
+            data.put("sugar", sugarList.isEmpty() ? "--" : sugarList.get(0).get("level"));
+
+            // 4. 体温 (Temperature)
+            String sqlTemp = "SELECT temperature FROM health_body_temperature WHERE resident_id = ? ORDER BY measure_time DESC LIMIT 1";
+            List<Map<String, Object>> tempList = jdbcTemplate.queryForList(sqlTemp, residentId);
+            data.put("temperature", tempList.isEmpty() ? "--" : tempList.get(0).get("temperature"));
+
+            return success(data);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return error("数据获取失败");
+        }
     }
     
     // 通用成功返回方法

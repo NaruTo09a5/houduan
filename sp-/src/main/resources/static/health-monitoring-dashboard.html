@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康监测可视化看板</title>
+    <!-- ECharts 库 -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* 标题栏 */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 20px 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            color: #2c3e50;
+            margin: 0;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .current-time {
+            font-size: 16px;
+            color: #7f8c8d;
+        }
+        
+        .admin-info {
+            font-size: 16px;
+            color: #3498db;
+        }
+        
+        .status-tag {
+            background-color: #2ecc71;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        /* 主网格布局 */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            grid-template-rows: auto auto 1fr;
+            gap: 20px;
+            height: calc(100vh - 120px);
+        }
+        
+        /* 模块通用样式 */
+        .module {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+        
+        .module-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .module-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background-color: #3498db;
+            border-radius: 2px;
+        }
+        
+        /* 统计标签 */
+        .stats-tags {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .stat-tag {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 20px;
+            background-color: #ecf0f1;
+            border-radius: 6px;
+        }
+        
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #3498db;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+        
+        .stat-tag.high-risk .stat-value {
+            color: #e74c3c;
+        }
+        
+        /* 在住老人列表 */
+        .resident-list {
+            grid-row: 1 / -1;
+            overflow-y: auto;
+        }
+        
+        .resident-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .resident-item:hover {
+            background-color: #e8f4f8;
+            transform: translateX(5px);
+        }
+        
+        .resident-item.active {
+            background-color: #d4edda;
+            border-left: 4px solid #2ecc71;
+        }
+        
+        .risk-dot {
+            position: absolute;
+            left: -5px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        .risk-dot.high {
+            background-color: #e74c3c;
+        }
+        
+        .risk-dot.medium {
+            background-color: #f39c12;
+        }
+        
+        .risk-dot.low {
+            background-color: #2ecc71;
+        }
+        
+        .resident-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3498db, #2ecc71);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+        }
+        
+        .resident-info {
+            flex: 1;
+        }
+        
+        .resident-name {
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+        
+        .resident-detail {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-bottom: 2px;
+        }
+        
+        .vitals-info {
+            font-size: 12px;
+            color: #3498db;
+        }
+        
+        /* 实时体征卡片 */
+        .vitals-cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+        
+        .vital-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        
+        .vital-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .vital-card:nth-child(2) {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+        }
+        
+        .vital-card:nth-child(3) {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+        }
+        
+        .vital-card:nth-child(4) {
+            background: linear-gradient(135deg, #43e97b, #38f9d7);
+        }
+        
+        .vital-type {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+        
+        .vital-value {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .vital-unit {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        /* 体征趋势图 */
+        .trends-chart {
+            height: 300px;
+        }
+        
+        /* 健康综合评估 */
+        .health-assessment {
+            grid-column: 2;
+        }
+        
+        .radar-chart {
+            height: 300px;
+        }
+        
+        /* 3D楼层可视化 */
+        .floor-visualization {
+            grid-column: 3;
+            grid-row: 2 / -1;
+        }
+        
+        .floor-model {
+            height: 300px;
+            background-color: #f5f7fa;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .floor-dot {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .floor-dot.high {
+            background-color: #e74c3c;
+        }
+        
+        .floor-dot.medium {
+            background-color: #f39c12;
+        }
+        
+        .floor-dot.low {
+            background-color: #2ecc71;
+        }
+        
+        .floor-controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .floor-btn {
+            flex: 1;
+            padding: 8px 15px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        
+        .floor-btn:hover {
+            background-color: #2980b9;
+        }
+        
+        /* 老人实时位置 */
+        .real-time-location {
+            grid-column: 3;
+        }
+        
+        .location-map {
+            height: 200px;
+            background-color: #f5f7fa;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .location-marker {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .location-marker .dot {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .location-marker .name {
+            font-size: 12px;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 2px 6px;
+            border-radius: 10px;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .map-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .map-btn {
+            padding: 6px 12px;
+            background-color: #ecf0f1;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .map-btn:hover {
+            background-color: #bdc3c7;
+        }
+        
+        .legends {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .legend-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .legend-items {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+        }
+        
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 1400px) {
+            .main-grid {
+                grid-template-columns: 280px 1fr;
+                grid-template-rows: auto auto auto auto;
+            }
+            
+            .floor-visualization {
+                grid-column: 2;
+                grid-row: auto;
+            }
+            
+            .real-time-location {
+                grid-column: 1;
+                grid-row: auto;
+            }
+        }
+        
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto;
+            }
+            
+            .resident-list {
+                grid-row: auto;
+            }
+            
+            .vitals-cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .header-right {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .vitals-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 标题栏 -->
+        <div class="header">
+            <h1>健康监测可视化看板</h1>
+            <div class="header-right">
+                <div class="current-time" id="currentTime"></div>
+                <div class="admin-info">管理员</div>
+                <div class="status-tag">实时监测中</div>
+            </div>
+        </div>
+        
+        <!-- 主网格布局 -->
+        <div class="main-grid">
+            <!-- 在住老人列表 -->
+            <div class="module resident-list">
+                <div class="module-title">在住老人列表</div>
+                <div class="stats-tags">
+                    <div class="stat-tag">
+                        <div class="stat-value" id="totalResidents">0</div>
+                        <div class="stat-label">总人数</div>
+                    </div>
+                    <div class="stat-tag high-risk">
+                        <div class="stat-value" id="highRiskResidents">0</div>
+                        <div class="stat-label">高危</div>
+                    </div>
+                </div>
+                <div id="residentsContainer">
+                    <!-- 老人列表项将通过JavaScript动态添加 -->
+                </div>
+            </div>
+            
+            <!-- 实时体征卡片 -->
+            <div class="module">
+                <div class="module-title">实时体征卡片</div>
+                <div class="vitals-cards">
+                    <div class="vital-card">
+                        <div class="vital-type">血氧</div>
+                        <div class="vital-value" id="bloodOxygen">--</div>
+                        <div class="vital-unit">%</div>
+                    </div>
+                    <div class="vital-card">
+                        <div class="vital-type">体温</div>
+                        <div class="vital-value" id="bodyTemperature">--</div>
+                        <div class="vital-unit">°C</div>
+                    </div>
+                    <div class="vital-card">
+                        <div class="vital-type">收缩压</div>
+                        <div class="vital-value" id="systolic">--</div>
+                        <div class="vital-unit">mmHg</div>
+                    </div>
+                    <div class="vital-card">
+                        <div class="vital-type">血糖</div>
+                        <div class="vital-value" id="bloodSugar">--</div>
+                        <div class="vital-unit">mmol/L</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 老人实时位置 -->
+            <div class="module real-time-location">
+                <div class="module-title">老人实时位置</div>
+                <div class="location-map">
+                    <div id="locationContainer">
+                        <!-- 位置标记将通过JavaScript动态添加 -->
+                    </div>
+                </div>
+                <div class="map-controls">
+                    <button class="map-btn">放大</button>
+                    <button class="map-btn">缩小</button>
+                    <button class="map-btn">重置</button>
+                </div>
+                <div class="legends">
+                    <div class="legend-title">风险等级</div>
+                    <div class="legend-items">
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background-color: #e74c3c;"></div>
+                            <span>高危</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background-color: #f39c12;"></div>
+                            <span>中危</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background-color: #2ecc71;"></div>
+                            <span>低危</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 体征趋势图 -->
+            <div class="module">
+                <div class="module-title">体征趋势图</div>
+                <div id="trendsChart" class="trends-chart"></div>
+            </div>
+            
+            <!-- 健康综合评估 -->
+            <div class="module health-assessment">
+                <div class="module-title">健康综合评估</div>
+                <div id="radarChart" class="radar-chart"></div>
+            </div>
+            
+            <!-- 3D楼层可视化 -->
+            <div class="module floor-visualization">
+                <div class="module-title">3D楼层可视化</div>
+                <div class="floor-model">
+                    <div style="text-align: center; color: #7f8c8d;">
+                        <div style="font-size: 18px; font-weight: bold; margin-bottom: 10px;">3楼</div>
+                        <div id="floorDots">
+                            <!-- 楼层标识将通过JavaScript动态添加 -->
+                        </div>
+                    </div>
+                </div>
+                <div class="floor-controls">
+                    <button class="floor-btn">切换到1楼</button>
+                    <button class="floor-btn">重置视角</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script>
+        // 初始化图表
+        const trendsChart = echarts.init(document.getElementById('trendsChart'));
+        const radarChart = echarts.init(document.getElementById('radarChart'));
+        
+        // 当前选中的老人ID
+        let currentResidentId = null;
+        
+        // 更新系统时间
+        function updateCurrentTime() {
+            const now = new Date();
+            const options = {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            };
+            document.getElementById('currentTime').textContent = now.toLocaleString('zh-CN', options);
+        }
+        
+        // 初始化时间更新
+        updateCurrentTime();
+        setInterval(updateCurrentTime, 1000);
+        
+        // 获取在住老人列表
+        function fetchResidents() {
+            fetch('/health-monitoring/residents')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const residents = data.data;
+                        
+                        // 更新统计数据
+                        document.getElementById('totalResidents').textContent = residents.length;
+                        // 模拟高危老人数量（实际应从数据库获取）
+                        const highRiskCount = Math.floor(residents.length * 0.2);
+                        document.getElementById('highRiskResidents').textContent = highRiskCount;
+                        
+                        // 更新老人列表
+                        renderResidentsList(residents);
+                        
+                        // 更新位置标记
+                        renderLocationMarkers(residents);
+                        renderFloorDots(residents);
+                        
+                        // 如果有老人，默认选择第一个
+                        if (residents.length > 0 && !currentResidentId) {
+                            currentResidentId = residents[0].id;
+                            refreshVitalData();
+                            refreshTrendsChart();
+                            refreshRadarChart();
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('获取老人列表失败:', error);
+                });
+        }
+        
+        // 渲染老人列表
+        function renderResidentsList(residents) {
+            const container = document.getElementById('residentsContainer');
+            container.innerHTML = '';
+            
+            residents.forEach(resident => {
+                // 模拟风险等级（实际应从数据库获取）
+                const riskLevels = ['low', 'medium', 'high'];
+                const riskLevel = riskLevels[Math.floor(Math.random() * riskLevels.length)];
+                
+                // 模拟体征数据（实际应从数据库获取）
+                const systolic = 120 + Math.floor(Math.random() * 30);
+                const diastolic = 70 + Math.floor(Math.random() * 20);
+                const heartRate = 60 + Math.floor(Math.random() * 40);
+                
+                const residentItem = document.createElement('div');
+                residentItem.className = `resident-item ${currentResidentId === resident.id ? 'active' : ''}`;
+                residentItem.dataset.residentId = resident.id;
+                
+                residentItem.innerHTML = `
+                    <div class="risk-dot ${riskLevel}"></div>
+                    <div class="resident-avatar">${resident.name.charAt(0)}</div>
+                    <div class="resident-info">
+                        <div class="resident-name">${resident.name}</div>
+                        <div class="resident-detail">${resident.age}岁 | ${resident.gender} | ${resident.room_number}房间</div>
+                        <div class="vitals-info">血压: ${systolic}/${diastolic} mmHg | 心率: ${heartRate} BPM</div>
+                    </div>
+                `;
+                
+                // 添加点击事件
+                residentItem.addEventListener('click', () => {
+                    selectResident(resident.id);
+                });
+                
+                container.appendChild(residentItem);
+            });
+        }
+        
+        // 选择老人
+        function selectResident(residentId) {
+            currentResidentId = residentId;
+            
+            // 更新选中状态
+            document.querySelectorAll('.resident-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector(`[data-resident-id="${residentId}"]`).classList.add('active');
+            
+            // 刷新数据
+            refreshVitalData();
+            refreshTrendsChart();
+            refreshRadarChart();
+        }
+        
+        // 刷新体征数据
+        function refreshVitalData() {
+            if (!currentResidentId) return;
+            
+            // 获取血氧数据
+            fetch(`/health-monitoring/blood-oxygen/${currentResidentId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.data.length > 0) {
+                        const latestData = data.data[data.data.length - 1];
+                        document.getElementById('bloodOxygen').textContent = latestData.oxygenSaturation;
+                    }
+                });
+            
+            // 获取体温数据
+            fetch(`/health-monitoring/body-temperature/${currentResidentId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.data.length > 0) {
+                        const latestData = data.data[data.data.length - 1];
+                        document.getElementById('bodyTemperature').textContent = latestData.temperature;
+                    }
+                });
+            
+            // 获取血压数据
+            fetch(`/health-monitoring/blood-pressure/${currentResidentId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.data.length > 0) {
+                        const latestData = data.data[data.data.length - 1];
+                        document.getElementById('systolic').textContent = latestData.systolic;
+                    }
+                });
+            
+            // 获取血糖数据
+            fetch(`/health-monitoring/blood-sugar/${currentResidentId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.data.length > 0) {
+                        const latestData = data.data[data.data.length - 1];
+                        document.getElementById('bloodSugar').textContent = latestData.level;
+                    }
+                });
+        }
+        
+        // 渲染位置标记
+        function renderLocationMarkers(residents) {
+            const container = document.getElementById('locationContainer');
+            container.innerHTML = '';
+            
+            residents.forEach((resident, index) => {
+                // 模拟位置坐标
+                const x = 50 + Math.random() * 300;
+                const y = 50 + Math.random() * 100;
+                
+                // 模拟风险等级
+                const riskLevels = ['low', 'medium', 'high'];
+                const riskLevel = riskLevels[Math.floor(Math.random() * riskLevels.length)];
+                
+                const marker = document.createElement('div');
+                marker.className = 'location-marker';
+                marker.style.left = `${x}px`;
+                marker.style.top = `${y}px`;
+                
+                marker.innerHTML = `
+                    <div class="dot ${riskLevel}"></div>
+                    <div class="name">${resident.name}</div>
+                `;
+                
+                container.appendChild(marker);
+            });
+        }
+        
+        // 渲染楼层标识
+        function renderFloorDots(residents) {
+            const container = document.getElementById('floorDots');
+            container.innerHTML = '';
+            
+            residents.forEach((resident, index) => {
+                // 模拟位置
+                const x = 100 + (index % 5) * 60;
+                const y = 50 + Math.floor(index / 5) * 60;
+                
+                // 模拟风险等级
+                const riskLevels = ['low', 'medium', 'high'];
+                const riskLevel = riskLevels[Math.floor(Math.random() * riskLevels.length)];
+                
+                const dot = document.createElement('div');
+                dot.className = `floor-dot ${riskLevel}`;
+                dot.style.left = `${x}px`;
+                dot.style.top = `${y}px`;
+                dot.style.position = 'absolute';
+                
+                container.appendChild(dot);
+            });
+        }
+        
+        // 刷新体征趋势图
+        function refreshTrendsChart() {
+            if (!currentResidentId) return;
+            
+            // 模拟近7天数据
+            const dates = [];
+            const systolicData = [];
+            const diastolicData = [];
+            const heartRateData = [];
+            
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                dates.push(date.toLocaleDateString().slice(5));
+                
+                systolicData.push(120 + Math.floor(Math.random() * 30));
+                diastolicData.push(70 + Math.floor(Math.random() * 20));
+                heartRateData.push(60 + Math.floor(Math.random() * 40));
+            }
+            
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        let result = params[0].name + '<br/>';
+                        params.forEach(param => {
+                            result += `${param.seriesName}: ${param.value} ${param.seriesName === '心率' ? 'BPM' : 'mmHg'}<br/>`;

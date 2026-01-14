@@ -194,4 +194,38 @@ public class ResidentServiceImpl extends ServiceImpl<ResidentMapper, Resident> i
         wrapper.eq(Resident::getUserId, userId);
         return this.getOne(wrapper);
     }
+    
+    /**
+     * 保存老人信息
+     * @param resident 老人信息
+     * @return 是否保存成功
+     */
+    @Override
+    public boolean saveResident(Resident resident) {
+        // 处理空字符串，转换为null以避免唯一性冲突
+        if (resident.getIdCard() != null && resident.getIdCard().trim().isEmpty()) {
+            resident.setIdCard(null);
+        }
+        if (resident.getPhone() != null && resident.getPhone().trim().isEmpty()) {
+            resident.setPhone(null);
+        }
+        return this.save(resident);
+    }
+    
+    /**
+     * 更新老人信息
+     * @param resident 老人信息
+     * @return 是否更新成功
+     */
+    @Override
+    public boolean updateResident(Resident resident) {
+        // 处理空字符串，转换为null以避免唯一性冲突
+        if (resident.getIdCard() != null && resident.getIdCard().trim().isEmpty()) {
+            resident.setIdCard(null);
+        }
+        if (resident.getPhone() != null && resident.getPhone().trim().isEmpty()) {
+            resident.setPhone(null);
+        }
+        return this.updateById(resident);
+    }
 }

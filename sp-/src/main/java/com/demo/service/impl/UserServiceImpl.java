@@ -125,7 +125,14 @@ public class UserServiceImpl implements UserService {
             newUser.setRole(role);
             newUser.setStatus(1); // 默认状态为启用
             newUser.setRealName(realName);
-            newUser.setPhone(phone);
+            
+            // 处理空字符串，转换为null以避免唯一性冲突
+            if (phone != null && phone.trim().isEmpty()) {
+                newUser.setPhone(null);
+            } else {
+                newUser.setPhone(phone);
+            }
+            
             newUser.setCreatedAt(new Date()); // 设置创建时间
             newUser.setUpdatedAt(new Date()); // 设置更新时间
             newUser.setDeleted(0); // 设置默认删除状态为0
@@ -160,8 +167,20 @@ public class UserServiceImpl implements UserService {
             newUser.setRole("elder"); // 老人角色
             newUser.setStatus(1); // 默认状态为启用
             newUser.setRealName(realName);
-            newUser.setIdCard(idCard);
-            newUser.setPhone(phone);
+            
+            // 处理空字符串，转换为null以避免唯一性冲突
+            if (idCard != null && idCard.trim().isEmpty()) {
+                newUser.setIdCard(null);
+            } else {
+                newUser.setIdCard(idCard);
+            }
+            
+            if (phone != null && phone.trim().isEmpty()) {
+                newUser.setPhone(null);
+            } else {
+                newUser.setPhone(phone);
+            }
+            
             newUser.setCreatedAt(new Date()); // 设置创建时间
             newUser.setUpdatedAt(new Date()); // 设置更新时间
             newUser.setDeleted(0); // 设置默认删除状态为0
@@ -175,10 +194,23 @@ public class UserServiceImpl implements UserService {
             // 创建老人档案
             Resident resident = new Resident();
             resident.setName(realName);
-            resident.setIdCard(idCard != null ? idCard : ""); // 当idCard为null时，设置为空字符串
+            
+            // 处理空字符串，转换为null以避免唯一性冲突
+            if (idCard != null && idCard.trim().isEmpty()) {
+                resident.setIdCard(null);
+            } else {
+                resident.setIdCard(idCard);
+            }
+            
             resident.setGender("未知"); // 设置默认性别
             resident.setAge(0); // 设置默认年龄
-            resident.setPhone(phone);
+            
+            if (phone != null && phone.trim().isEmpty()) {
+                resident.setPhone(null);
+            } else {
+                resident.setPhone(phone);
+            }
+            
             resident.setEmergencyContact("无"); // 设置默认紧急联系人
             resident.setEmergencyPhone("无"); // 设置默认紧急联系人电话
             resident.setEntryDate(new Date());
